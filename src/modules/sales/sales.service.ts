@@ -7,6 +7,14 @@ export type CartLine = { lot: SaleLot; qty: number; price: number }
 export type Ticket = Tables<'tickets'>
 export type TicketItem = Tables<'ticket_items'>
 
+async function recordTicketIncome(ticket: Ticket, paymentId: string, amount: number, memberId: string) {
+  const { data: categories, error: categoryError } = await supabase.from('transaction_categories').select('id,organization_id').eq('type','ingreso').eq('value','venta_mostrador').or(`organization_id.is.null,organization_id.eq.${ticket.organization_id}`)
+  if (categoryError) throw categoryError
+  const category=categories.find(c=>c.organization_id===ticket.organization_id)??categories.find(c=>c.organization_id===null)
+  const { error } = await supabase.from('transactions').insert({ organization_id: ticket.organization_id, branch_id: ticket.branch_id, created_by: memberId, description: `Venta ticket ${ticket.id.slice(0,8).toUpperCase()}`, amount, type: 'ingreso', category_id: category?.id ?? null, reference_type: 'ticket_payment', reference_id: paymentId, occurred_at: new Date().toISOString() })
+  if (error) throw error
+}
+
 export const salesService = {
   async listAvailableLots(organizationId: string, branchId: string): Promise<SaleLot[]> {
     const { data, error } = await supabase.from('finished_lots').select('*').eq('organization_id', organizationId).eq('branch_id', branchId).gt('current_qty', 0).order('product_name')
@@ -31,11 +39,13 @@ export const salesService = {
   async registerPayment(ticket: Ticket, memberId: string, amount: number, method: 'efectivo'|'transferencia'|'mixto', cash: number, transfer: number) {
     const balance = Number(ticket.total) - Number(ticket.paid_amount)
     if (amount <= 0 || amount > balance || Math.abs(cash + transfer - amount) > 0.01) throw new Error('Revisa el monto y la distribución del pago.')
-    const { error: paymentError } = await supabase.from('ticket_payments').insert({ ticket_id: ticket.id, amount, method, cash_amount: cash, transfer_amount: transfer, received_by: memberId })
+    const { data: payment, error: paymentError } = await supabase.from('ticket_payments').insert({ ticket_id: ticket.id, amount, method, cash_amount: cash, transfer_amount: transfer, received_by: memberId }).select().single()
     if (paymentError) throw paymentError
+    try { await recordTicketIncome(ticket, payment.id, amount, memberId) }
+    catch (error) { await supabase.from('ticket_payments').delete().eq('id', payment.id); throw error }
     const paid = Number(ticket.paid_amount) + amount
     const { error } = await supabase.from('tickets').update({ paid_amount: paid, status: paid >= Number(ticket.total) ? 'pagado' : 'pendiente', payment_method: method, cash_amount: cash, transfer_amount: transfer }).eq('id', ticket.id)
-    if (error) throw error
+    if (error) { await supabase.from('transactions').delete().eq('reference_type','ticket_payment').eq('reference_id',payment.id); await supabase.from('ticket_payments').delete().eq('id',payment.id); throw error }
   },
   async createTicket(organizationId: string, branchId: string, memberId: string, client: Client | null, lines: CartLine[], paid: boolean) {
     const total = lines.reduce((sum, line) => sum + line.qty * line.price, 0)
@@ -50,8 +60,9 @@ export const salesService = {
       if (!updated?.length) throw new Error(`Stock insuficiente para ${lot.product_name} ${lot.size_oz}oz.`)
     }
     if (paid) {
-      const { error: paymentError } = await supabase.from('ticket_payments').insert({ ticket_id: ticket.id, amount: total, method: 'efectivo', cash_amount: total, transfer_amount: 0, received_by: memberId })
+      const { data: payment, error: paymentError } = await supabase.from('ticket_payments').insert({ ticket_id: ticket.id, amount: total, method: 'efectivo', cash_amount: total, transfer_amount: 0, received_by: memberId }).select().single()
       if (paymentError) throw paymentError
+      await recordTicketIncome(ticket, payment.id, total, memberId)
     }
     return ticket
   },

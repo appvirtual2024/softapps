@@ -14,6 +14,8 @@ import { useSession } from '@/app/providers/SessionProvider'
 import { useState as useViewState } from 'react'
 import { PointOfSalePanel } from '@/modules/sales/components/PointOfSalePanel'
 import { TicketsPanel } from '@/modules/sales/components/TicketsPanel'
+import { PayrollPanel } from '@/modules/payroll/components/PayrollPanel'
+import { FinancePanel } from '@/modules/finance/components/FinancePanel'
 
 function LoadingScreen() {
   return <main className="grid min-h-screen place-items-center bg-slate-50 text-sm font-medium text-slate-600">Cargando sesión...</main>
@@ -81,7 +83,7 @@ function DashboardPage() {
       <section className="mx-auto grid w-full max-w-6xl min-w-0 grid-cols-[minmax(0,1fr)] gap-4 overflow-x-hidden px-3 py-4 sm:gap-8 sm:px-6 sm:py-8 lg:grid-cols-[13rem_minmax(0,1fr)]">
         <nav id="app-navigation" className={`${mobileMenuOpen ? 'block' : 'hidden'} h-fit rounded-2xl border border-slate-200 bg-white p-3 shadow-sm lg:sticky lg:top-24 lg:block`}>
           <p className="px-3 py-2 text-xs font-bold uppercase tracking-wider text-slate-400">Navegación</p>
-          {([['inicio','Inicio'],['sucursales','Sucursales'],['catalogo','Catálogo'],['inventario','Inventario'],['produccion','Producción'],['ventas','Punto de Venta'],['tickets','Tickets'],['clientes','Clientes']] as const).map(([key,label])=><button key={key} onClick={()=>{setSection(key);setMobileMenuOpen(false)}} className={`mt-1 block w-full rounded-xl px-3 py-3 text-left text-sm font-medium transition ${section===key?'bg-brand-50 font-semibold text-brand-700':'text-slate-600 hover:bg-slate-50'}`}>{label}</button>)}
+          {([['inicio','Inicio'],['sucursales','Sucursales'],['catalogo','Catálogo'],['inventario','Inventario'],['produccion','Producción'],['ventas','Punto de Venta'],['tickets','Tickets'],['clientes','Clientes'],['nomina','Nómina y Empleados'],['finanzas','Finanzas']] as const).map(([key,label])=><button key={key} onClick={()=>{setSection(key);setMobileMenuOpen(false)}} className={`mt-1 block w-full rounded-xl px-3 py-3 text-left text-sm font-medium transition ${section===key?'bg-brand-50 font-semibold text-brand-700':'text-slate-600 hover:bg-slate-50'}`}>{label}</button>)}
         </nav>
         <div className="min-w-0 max-w-full overflow-x-hidden">
           {section==='inicio'&&<><p className="text-sm font-semibold text-brand-700">Panel de control</p>
@@ -107,6 +109,8 @@ function DashboardPage() {
           </div>}
           {section==='ventas'&&selectedBranch&&<PointOfSalePanel organizationId={session.membership.organization_id} branchId={selectedBranch.id} memberId={session.membership.id} />}
           {section==='tickets'&&selectedBranch&&<TicketsPanel organizationId={session.membership.organization_id} branchId={selectedBranch.id} memberId={session.membership.id} />}
+          {section==='nomina'&&selectedBranch&&<PayrollPanel organizationId={session.membership.organization_id} branchId={selectedBranch.id} memberId={session.membership.id} canManage={session.membership.role==='admin'} />}
+          {section==='finanzas'&&selectedBranch&&<FinancePanel organizationId={session.membership.organization_id} branchId={selectedBranch.id} memberId={session.membership.id} canManage={session.membership.role==='admin'} />}
           {section==='inventario'&&selectedBranch&&(
             <div className="mt-2">
               <InventoryPanel organizationId={session.membership.organization_id} branchId={selectedBranch.id} branchName={selectedBranch.name} canManage={session.membership.role === 'admin' || session.membership.role === 'produccion'} />

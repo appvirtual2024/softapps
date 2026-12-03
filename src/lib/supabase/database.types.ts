@@ -1,5 +1,4 @@
-// Generado automáticamente desde el esquema real del proyecto Supabase (appcomercialnegocio).
-// No editar a mano: regenerar con `supabase gen types typescript` cuando cambie el esquema.
+// Generado desde el esquema real del proyecto Supabase (appcomercialnegocio).
 
 export type Json =
   | string
@@ -244,6 +243,12 @@ export type Database = {
           { foreignKeyName: "flavors_organization_id_fkey"; columns: ["organization_id"]; isOneToOne: false; referencedRelation: "organizations"; referencedColumns: ["id"] },
         ]
       }
+      employees: {
+        Row: { active: boolean; base_salary: number | null; created_at: string; email: string | null; id: string; id_number: string | null; id_type: string; name: string; organization_id: string; phone: string | null; role: string }
+        Insert: { active?: boolean; base_salary?: number | null; created_at?: string; email?: string | null; id?: string; id_number?: string | null; id_type?: string; name: string; organization_id: string; phone?: string | null; role?: string }
+        Update: { active?: boolean; base_salary?: number | null; created_at?: string; email?: string | null; id?: string; id_number?: string | null; id_type?: string; name?: string; organization_id?: string; phone?: string | null; role?: string }
+        Relationships: [{ foreignKeyName: "employees_organization_id_fkey"; columns: ["organization_id"]; isOneToOne: false; referencedRelation: "organizations"; referencedColumns: ["id"] }]
+      }
       inventory_items: {
         Row: {
           branch_id: string
@@ -349,38 +354,57 @@ export type Database = {
       payroll_bills: {
         Row: {
           amount: number
+          branch_id: string | null
           concept: string
           created_at: string
+          created_by: string | null
+          due_date: string | null
           employee_name: string
+          employee_id: string | null
           id: string
-          member_id: string
+          member_id: string | null
           organization_id: string
           paid_amount: number
+          period_end: string | null
+          period_start: string | null
           status: string
         }
         Insert: {
           amount: number
+          branch_id?: string | null
           concept?: string
           created_at?: string
+          created_by?: string | null
+          due_date?: string | null
           employee_name: string
+          employee_id?: string | null
           id?: string
-          member_id: string
+          member_id?: string | null
           organization_id: string
           paid_amount?: number
+          period_end?: string | null
+          period_start?: string | null
           status: string
         }
         Update: {
           amount?: number
+          branch_id?: string | null
           concept?: string
           created_at?: string
+          created_by?: string | null
+          due_date?: string | null
           employee_name?: string
+          employee_id?: string | null
           id?: string
-          member_id?: string
+          member_id?: string | null
           organization_id?: string
           paid_amount?: number
+          period_end?: string | null
+          period_start?: string | null
           status?: string
         }
         Relationships: [
+          { foreignKeyName: "payroll_bills_employee_id_fkey"; columns: ["employee_id"]; isOneToOne: false; referencedRelation: "employees"; referencedColumns: ["id"] },
           { foreignKeyName: "payroll_bills_member_id_fkey"; columns: ["member_id"]; isOneToOne: false; referencedRelation: "organization_members"; referencedColumns: ["id"] },
           { foreignKeyName: "payroll_bills_organization_id_fkey"; columns: ["organization_id"]; isOneToOne: false; referencedRelation: "organizations"; referencedColumns: ["id"] },
         ]

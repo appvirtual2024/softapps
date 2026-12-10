@@ -23,6 +23,20 @@ export const authService = {
     return data
   },
 
+  /** Envía el enlace de recuperación con regreso a la pantalla de cambio de clave. */
+  async requestPasswordReset(email: string) {
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/reset-password`,
+    })
+    if (error) throw error
+  },
+
+  /** Actualiza la contraseña usando la sesión temporal del enlace de recuperación. */
+  async updatePassword(password: string) {
+    const { error } = await supabase.auth.updateUser({ password })
+    if (error) throw error
+  },
+
   /** Reenvía la confirmación a una cuenta registrada pero aún no verificada. */
   async resendConfirmation(email: string) {
     const { error } = await supabase.auth.resend({ type: 'signup', email })
@@ -52,6 +66,13 @@ export const authService = {
   onAuthStateChange(callback: (userId: string | null, email: string | null) => void) {
     const { data } = supabase.auth.onAuthStateChange((_event, session) => {
       callback(session?.user.id ?? null, session?.user.email ?? null)
+    })
+    return () => data.subscription.unsubscribe()
+  },
+
+  onPasswordRecovery(callback: () => void) {
+    const { data } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'PASSWORD_RECOVERY') callback()
     })
     return () => data.subscription.unsubscribe()
   },

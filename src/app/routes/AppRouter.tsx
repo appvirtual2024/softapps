@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { useEffect, useState, type ReactNode } from 'react'
 import { AuthPage } from '@/modules/auth/components/AuthPage'
+import { ResetPasswordPage } from '@/modules/auth/components/ResetPasswordPage'
 import { CreateOrganizationPage } from '@/modules/organizations/components/CreateOrganizationPage'
 import { authService } from '@/modules/auth/auth.service'
 import { BranchesPanel } from '@/modules/branches/components/BranchesPanel'
@@ -131,6 +132,7 @@ export function AppRouter() {
   return (
     <Routes>
       <Route path="/login" element={<PublicRoute><AuthPage /></PublicRoute>} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/onboarding" element={<RequireSession><OnboardingRoute /></RequireSession>} />
       <Route path="/app" element={<RequireSession><DashboardPage /></RequireSession>} />
       <Route path="*" element={<Navigate to="/app" replace />} />

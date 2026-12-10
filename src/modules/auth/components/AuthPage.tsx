@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { authService } from '../auth.service'
 
 export function AuthPage() {
-  const [mode, setMode] = useState<'login' | 'signup'>('signup')
+  const [mode, setMode] = useState<'login' | 'signup' | 'recover'>('login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [fullName, setFullName] = useState('')
@@ -29,6 +29,9 @@ export function AuthPage() {
         await authService.signUp(email, password, fullName)
         setConfirmationEmail(email)
         setInfo('Cuenta creada. Si tu proyecto pide confirmación por correo, revisa tu bandeja antes de iniciar sesión.')
+      } else if (mode === 'recover') {
+        await authService.requestPasswordReset(email)
+        setInfo('Si existe una cuenta con ese correo, enviaremos un enlace para cambiar la contraseña. Revisa también Spam.')
       } else {
         await authService.signIn(email, password)
       }
@@ -63,7 +66,11 @@ export function AuthPage() {
           </div>
           <h1 className="text-3xl font-bold tracking-tight text-ink-950">JugoSoft</h1>
           <p className="mt-2 text-sm text-slate-600">
-            {mode === 'signup' ? 'Crea tu cuenta para administrar tu negocio.' : 'Ingresa para continuar con tu operación.'}
+            {mode === 'signup'
+              ? 'Crea tu cuenta para administrar tu negocio.'
+              : mode === 'recover'
+                ? 'Te enviaremos un enlace para crear una contraseña nueva.'
+                : 'Ingresa para continuar con tu operación.'}
           </p>
         </div>
 
@@ -91,20 +98,22 @@ export function AuthPage() {
             required
           />
         </label>
-        <label className="grid gap-1.5 text-sm font-medium text-slate-700">
-          Contraseña
-          <input
-            className="rounded-xl border border-slate-300 px-3 py-2.5 outline-none transition focus:border-brand-500 focus:ring-4 focus:ring-brand-100"
-            type="password"
-            placeholder="Mínimo 6 caracteres"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            minLength={6}
-            required
-          />
-        </label>
+        {mode !== 'recover' && (
+          <label className="grid gap-1.5 text-sm font-medium text-slate-700">
+            Contraseña
+            <input
+              className="rounded-xl border border-slate-300 px-3 py-2.5 outline-none transition focus:border-brand-500 focus:ring-4 focus:ring-brand-100"
+              type="password"
+              placeholder="Mínimo 6 caracteres"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              minLength={6}
+              required
+            />
+          </label>
+        )}
         <button className="mt-2 rounded-xl bg-brand-600 px-4 py-3 font-semibold text-white transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60" type="submit" disabled={busy}>
-          {busy ? 'Procesando...' : mode === 'signup' ? 'Crear cuenta' : 'Entrar'}
+          {busy ? 'Procesando...' : mode === 'signup' ? 'Crear cuenta' : mode === 'recover' ? 'Enviar enlace' : 'Entrar'}
         </button>
       </form>
 
@@ -117,12 +126,33 @@ export function AuthPage() {
         </button>
       )}
 
-      <button
-        className="mt-6 w-full text-sm font-semibold text-brand-700 hover:text-brand-600"
-        onClick={() => setMode(mode === 'signup' ? 'login' : 'signup')}
-      >
-        {mode === 'signup' ? '¿Ya tienes cuenta? Inicia sesión' : '¿No tienes cuenta? Regístrate'}
-      </button>
+      {mode === 'login' && (
+        <button
+          className="mt-4 w-full text-sm font-semibold text-brand-700 hover:text-brand-600"
+          type="button"
+          onClick={() => { setMode('recover'); setError(null); setInfo(null) }}
+        >
+          ¿Olvidaste tu contraseña?
+        </button>
+      )}
+      {mode !== 'recover' && (
+        <button
+          className="mt-6 w-full text-sm font-semibold text-brand-700 hover:text-brand-600"
+          type="button"
+          onClick={() => { setMode(mode === 'signup' ? 'login' : 'signup'); setError(null); setInfo(null) }}
+        >
+          {mode === 'signup' ? '¿Ya tienes cuenta? Inicia sesión' : '¿No tienes cuenta? Regístrate'}
+        </button>
+      )}
+      {mode === 'recover' && (
+        <button
+          className="mt-3 w-full text-sm font-medium text-slate-500 hover:text-slate-700"
+          type="button"
+          onClick={() => { setMode('login'); setError(null); setInfo(null) }}
+        >
+          Volver a iniciar sesión
+        </button>
+      )}
       </section>
     </main>
   )
